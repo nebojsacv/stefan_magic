@@ -38,6 +38,24 @@ return [
             'report' => false,
         ],
 
+        // Questionnaire evidence: a private bucket on Laravel Cloud, a private folder elsewhere.
+        'evidence' => env('EVIDENCE_DRIVER', 'local') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('EVIDENCE_ACCESS_KEY_ID'),
+            'secret' => env('EVIDENCE_SECRET_ACCESS_KEY'),
+            'region' => env('EVIDENCE_REGION', 'auto'),
+            'bucket' => env('EVIDENCE_BUCKET'),
+            'endpoint' => env('EVIDENCE_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'throw' => true,
+            'report' => false,
+        ] : [
+            'driver' => 'local',
+            'root' => storage_path('app/private'),
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

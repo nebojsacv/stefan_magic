@@ -73,7 +73,7 @@ class PublicQuestionnaire extends Component
 
             $path = $file->store(
                 "questionnaire-evidence/{$this->questionnaire->id}",
-                'local'
+                'evidence'
             );
 
             $answer = QuestionnaireAnswer::firstOrCreate(

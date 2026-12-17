@@ -2,29 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Questionnaire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EvidenceFileController extends Controller
 {
-    public function serve(Request $request, string $path): BinaryFileResponse
+    /**
+     * Evidence belongs to the customer who sent the questionnaire; only they and super admins may open it.
+     */
+    public function serve(Request $request, string $path): StreamedResponse
     {
+        $questionnaireId = (int) strtok($path, '/');
+        $questionnaire = Questionnaire::find($questionnaireId);
+        $user = $request->user();
+
+        abort_unless($questionnaire && ($user->isSuper() || $questionnaire->user_id === $user->id), 404);
+        abort_if(str_contains($path, '..'), 404);
+
         $storagePath = 'questionnaire-evidence/'.$path;
+        $disk = Storage::disk('evidence');
 
-        if (! Storage::disk('local')->exists($storagePath)) {
-            abort(404);
-        }
+        abort_unless($disk->exists($storagePath), 404);
 
-        $absolutePath = Storage::disk('local')->path($storagePath);
-        $mimeType = mime_content_type($absolutePath) ?: 'application/octet-stream';
-        $fileName = basename($absolutePath);
-
+        $mimeType = $disk->mimeType($storagePath) ?: 'application/octet-stream';
         $disposition = str_starts_with($mimeType, 'image/') ? 'inline' : 'attachment';
 
-        return response()->file($absolutePath, [
+        return $disk->response($storagePath, basename($storagePath), [
             'Content-Type' => $mimeType,
-            'Content-Disposition' => "{$disposition}; filename=\"{$fileName}\"",
-        ]);
+            'X-Content-Type-Options' => 'nosniff',
+        ], $disposition);
     }
 }

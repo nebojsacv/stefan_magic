@@ -179,7 +179,7 @@ class AiAnalysisService
                 $path = $file['path'] ?? null;
                 $mimeType = $file['mime_type'] ?? '';
 
-                if (! $path || ! Storage::disk('local')->exists($path)) {
+                if (! $path || ! Storage::disk('evidence')->exists($path)) {
                     Log::warning('[AI Analysis] Evidence file not found on disk.', [
                         'questionnaire_id' => $questionnaire->id,
                         'path' => $path,
@@ -189,8 +189,8 @@ class AiAnalysisService
                 }
 
                 $attachment = str_starts_with($mimeType, 'image/')
-                    ? Image::fromStorage($path, 'local')
-                    : Document::fromStorage($path, 'local');
+                    ? Image::fromStorage($path, 'evidence')
+                    : Document::fromStorage($path, 'evidence');
 
                 $attachments[] = $attachment;
 
